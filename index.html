@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Pokédex - First 50 Pokémon</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.2rem;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+            justify-content: center;
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+
+        .search-container {
+            position: relative;
+            flex: 1;
+            min-width: 300px;
+            max-width: 400px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 15px 50px 15px 20px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #666;
+        }
+
+        .type-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .type-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .type-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .type-btn.active {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+        }
+
+        .pokedex-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            animation: fadeInUp 0.8s ease-out 0.4s both;
+        }
+
+        .pokemon-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pokemon-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .pokemon-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        }
+
+        .pokemon-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .pokemon-number {
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .pokemon-image-container {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            margin: 0 auto 15px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: transparent;
+            border: 3px solid rgba(255,255,255,0.3);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .pokemon-image {
+            width: 120px;
+            height: 120px;
+            object-fit: contain;
+            image-rendering: auto;
+            transition: all 0.3s ease;
+            filter: drop-shadow(0 0 10px rgba(0,0,0,0.3));
+        }
+
+        .pokemon-card:hover .pokemon-image-container {
+            transform: scale(1.1) rotate(5deg);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+            border-color: rgba(255,255,255,0.5);
+        }
+
+        .pokemon-card:hover .pokemon-image {
+            transform: scale(1.05);
+            filter: drop-shadow(0 0 15px rgba(0,0,0,0.4));
+        }
+
+        .pokemon-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #333;
+            text-transform: capitalize;
+        }
+
+        .pokemon-types {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .type-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            animation: slideInUp 0.3s ease;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #666;
+            transition: color 0.3s ease;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .modal-image-container {
+            position: relative;
+            width: 240px;
+            height: 240px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: transparent;
+            border: 4px solid rgba(255,255,255,0.3);
+            animation: pulse 2s infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .modal-image {
+            width: 200px;
+            height: 200px;
+            object-fit: contain;
+            image-rendering: auto;
+            filter: drop-shadow(0 0 20px rgba(0,0,0,0.5));
+        }
+
+        .modal-name {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #333;
+            text-transform: capitalize;
+        }
+
+        .modal-types {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-stats {
+            text-align: left;
+            margin-top: 20px;
+        }
+
+        .stat-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .stat-name {
+            width: 80px;
+            font-weight: 600;
+            color: #666;
+        }
+
+        .stat-value {
+            width: 40px;
+            text-align: right;
+            margin-right: 10px;
+            font-weight: 600;
+        }
+
+        .stat-progress {
+            flex: 1;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .stat-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 4px;
+            transition: width 0.8s ease;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            font-size: 1.2rem;
+            color: white;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top: 4px solid white;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-right: 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 15px rgba(102, 126, 234, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(102, 126, 234, 0);
+            }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -40%);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .search-container {
+                min-width: 100%;
+            }
+            
+            .pokedex-grid {
+                grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+                gap: 15px;
+            }
+
+            .pokemon-image-container {
+                width: 120px;
+                height: 120px;
+            }
+
+            .pokemon-image {
+                width: 100px;
+                height: 100px;
+            }
+
+            .modal-image-container {
+                width: 200px;
+                height: 200px;
+            }
+
+            .modal-image {
+                width: 170px;
+                height: 170px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Interactive Pokédex</h1>
+            <p>Explore the first 50 Pokémon with animated sprites</p>
+        </div>
+
+        <div class="controls">
+            <div class="search-container">
+                <input type="text" class="search-input" placeholder="Search Pokémon by name..." id="searchInput">
+                <span class="search-icon">🔍</span>
+            </div>
+            
+            <div class="type-filters">
+                <button class="type-btn active" data-type="all">All</button>
+                <button class="type-btn" data-type="normal">Normal</button>
+                <button class="type-btn" data-type="fire">Fire</button>
+                <button class="type-btn" data-type="water">Water</button>
+                <button class="type-btn" data-type="electric">Electric</button>
+                <button class="type-btn" data-type="grass">Grass</button>
+                <button class="type-btn" data-type="ice">Ice</button>
+                <button class="type-btn" data-type="fighting">Fighting</button>
+                <button class="type-btn" data-type="poison">Poison</button>
+                <button class="type-btn" data-type="ground">Ground</button>
+                <button class="type-btn" data-type="flying">Flying</button>
+                <button class="type-btn" data-type="psychic">Psychic</button>
+                <button class="type-btn" data-type="bug">Bug</button>
+                <button class="type-btn" data-type="rock">Rock</button>
+                <button class="type-btn" data-type="ghost">Ghost</button>
+                <button class="type-btn" data-type="dragon">Dragon</button>
+            </div>
+        </div>
+
+        <div class="loading" id="loadingIndicator">
+            <div class="spinner"></div>
+            Loading animated Pokémon sprites...
+        </div>
+
+        <div class="pokedex-grid" id="pokedexGrid" style="display: none;">
+            <!-- Pokémon cards will be generated here -->
+        </div>
+    </div>
+
+    <!-- Modal for Pokémon details -->
+    <div class="modal" id="pokemonModal">
+        <div class="modal-content">
+            <span class="modal-close" id="modalClose">&times;</span>
+            <div class="modal-image-container">
+                <img class="modal-image" id="modalImage" src="" alt="">
+            </div>
+            <h2 class="modal-name" id="modalName"></h2>
+            <div class="modal-types" id="modalTypes"></div>
+            <div class="modal-stats" id="modalStats"></div>
+        </div>
+    </div>
+
+    <script>
+        // Pokémon data for the first 50 Pokémon
+        const pokemonData = [
+            { id: 1, name: "Bulbasaur", types: ["grass", "poison"], hp: 45, attack: 49, defense: 49, speed: 45 },
+            { id: 2, name: "Ivysaur", types: ["grass", "poison"], hp: 60, attack: 62, defense: 63, speed: 60 },
+            { id: 3, name: "Venusaur", types: ["grass", "poison"], hp: 80, attack: 82, defense: 83, speed: 80 },
+            { id: 4, name: "Charmander", types: ["fire"], hp: 39, attack: 52, defense: 43, speed: 65 },
+            { id: 5, name: "Charmeleon", types: ["fire"], hp: 58, attack: 64, defense: 58, speed: 80 },
+            { id: 6, name: "Charizard", types: ["fire", "flying"], hp: 78, attack: 84, defense: 78, speed: 100 },
+            { id: 7, name: "Squirtle", types: ["water"], hp: 44, attack: 48, defense: 65, speed: 43 },
+            { id: 8, name: "Wartortle", types: ["water"], hp: 59, attack: 63, defense: 80, speed: 58 },
+            { id: 9, name: "Blastoise", types: ["water"], hp: 79, attack: 83, defense: 100, speed: 78 },
+            { id: 10, name: "Caterpie", types: ["bug"], hp: 45, attack: 30, defense: 35, speed: 45 },
+            { id: 11, name: "Metapod", types: ["bug"], hp: 50, attack: 20, defense: 55, speed: 30 },
+            { id: 12, name: "Butterfree", types: ["bug", "flying"], hp: 60, attack: 45, defense: 50, speed: 70 },
+            { id: 13, name: "Weedle", types: ["bug", "poison"], hp: 40, attack: 35, defense: 30, speed: 50 },
+            { id: 14, name: "Kakuna", types: ["bug", "poison"], hp: 45, attack: 25, defense: 50, speed: 35 },
+            { id: 15, name: "Beedrill", types: ["bug", "poison"], hp: 65, attack: 80, defense: 40, speed: 75 },
+            { id: 16, name: "Pidgey", types: ["normal", "flying"], hp: 40, attack: 45, defense: 40, speed: 56 },
+            { id: 17, name: "Pidgeotto", types: ["normal", "flying"], hp: 63, attack: 60, defense: 55, speed: 71 },
+            { id: 18, name: "Pidgeot", types: ["normal", "flying"], hp: 83, attack: 80, defense: 75, speed: 91 },
+            { id: 19, name: "Rattata", types: ["normal"], hp: 30, attack: 56, defense: 35, speed: 72 },
+            { id: 20, name: "Raticate", types: ["normal"], hp: 55, attack: 81, defense: 60, speed: 97 },
+            { id: 21, name: "Spearow", types: ["normal", "flying"], hp: 40, attack: 60, defense: 30, speed: 70 },
+            { id: 22, name: "Fearow", types: ["normal", "flying"], hp: 65, attack: 90, defense: 65, speed: 100 },
+            { id: 23, name: "Ekans", types: ["poison"], hp: 35, attack: 60, defense: 44, speed: 55 },
+            { id: 24, name: "Arbok", types: ["poison"], hp: 60, attack: 85, defense: 69, speed: 80 },
+            { id: 25, name: "Pikachu", types: ["electric"], hp: 35, attack: 55, defense: 40, speed: 90 },
+            { id: 26, name: "Raichu", types: ["electric"], hp: 60, attack: 90, defense: 55, speed: 110 },
+            { id: 27, name: "Sandshrew", types: ["ground"], hp: 50, attack: 75, defense: 85, speed: 40 },
+            { id: 28, name: "Sandslash", types: ["ground"], hp: 75, attack: 100, defense: 110, speed: 65 },
+            { id: 29, name: "Nidoran♀", types: ["poison"], hp: 55, attack: 47, defense: 52, speed: 41 },
+            { id: 30, name: "Nidorina", types: ["poison"], hp: 70, attack: 62, defense: 67, speed: 56 },
+            { id: 31, name: "Nidoqueen", types: ["poison", "ground"], hp: 90, attack: 82, defense: 87, speed: 76 },
+            { id: 32, name: "Nidoran♂", types: ["poison"], hp: 46, attack: 57, defense: 40, speed: 50 },
+            { id: 33, name: "Nidorino", types: ["poison"], hp: 61, attack: 72, defense: 57, speed: 65 },
+            { id: 34, name: "Nidoking", types: ["poison", "ground"], hp: 81, attack: 92, defense: 77, speed: 85 },
+            { id: 35, name: "Clefairy", types: ["normal"], hp: 70, attack: 45, defense: 48, speed: 35 },
+            { id: 36, name: "Clefable", types: ["normal"], hp: 95, attack: 70, defense: 73, speed: 60 },
+            { id: 37, name: "Vulpix", types: ["fire"], hp: 38, attack: 41, defense: 40, speed: 65 },
+            { id: 38, name: "Ninetales", types: ["fire"], hp: 73, attack: 76, defense: 75, speed: 100 },
+            { id: 39, name: "Jigglypuff", types: ["normal"], hp: 115, attack: 45, defense: 20, speed: 20 },
+            { id: 40, name: "Wigglytuff", types: ["normal"], hp: 140, attack: 70, defense: 45, speed: 45 },
+            { id: 41, name: "Zubat", types: ["poison", "flying"], hp: 40, attack: 45, defense: 35, speed: 55 },
+            { id: 42, name: "Golbat", types: ["poison", "flying"], hp: 75, attack: 80, defense: 70, speed: 90 },
+            { id: 43, name: "Oddish", types: ["grass", "poison"], hp: 45, attack: 50, defense: 55, speed: 30 },
+            { id: 44, name: "Gloom", types: ["grass", "poison"], hp: 60, attack: 65, defense: 70, speed: 40 },
+            { id: 45, name: "Vileplume", types: ["grass", "poison"], hp: 75, attack: 80, defense: 85, speed: 50 },
+            { id: 46, name: "Paras", types: ["bug", "grass"], hp: 35, attack: 70, defense: 55, speed: 25 },
+            { id: 47, name: "Parasect", types: ["bug", "grass"], hp: 60, attack: 95, defense: 80, speed: 30 },
+            { id: 48, name: "Venonat", types: ["bug", "poison"], hp: 60, attack: 55, defense: 50, speed: 45 },
+            { id: 49, name: "Venomoth", types: ["bug", "poison"], hp: 70, attack: 65, defense: 60, speed: 90 },
+            { id: 50, name: "Diglett", types: ["ground"], hp: 10, attack: 55, defense: 25, speed: 95 }
+        ];
+
+        // Type colors
+        const typeColors = {
+            normal: '#A8A878',
+            fire: '#F08030',
+            water: '#6890F0',
+            electric: '#F8D030',
+            grass: '#78C850',
+            ice: '#98D8D8',
+            fighting: '#C03028',
+            poison: '#A040A0',
+            ground: '#E0C068',
+            flying: '#A890F0',
+            psychic: '#F85888',
+            bug: '#A8B820',
+            rock: '#B8A038',
+            ghost: '#705898',
+            dragon: '#7038F8'
+        };
+
+        let currentFilter = 'all';
+        let currentSearch = '';
+
+        // Initialize the Pokédex
+        async function initPokedex() {
+            try {
+                // Simulate loading time for better UX
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                document.getElementById('loadingIndicator').style.display = 'none';
+                document.getElementById('pokedexGrid').style.display = 'grid';
+                
+                renderPokemon();
+                setupEventListeners();
+            } catch (error) {
+                console.error('Error initializing Pokédex:', error);
+            }
+        }
+
+        // Render Pokémon cards
+        function renderPokemon() {
+            const grid = document.getElementById('pokedexGrid');
+            grid.innerHTML = '';
+
+            const filteredPokemon = pokemonData.filter(pokemon => {
+                const matchesFilter = currentFilter === 'all' || pokemon.types.includes(currentFilter);
+                const matchesSearch = pokemon.name.toLowerCase().includes(currentSearch.toLowerCase());
+                return matchesFilter && matchesSearch;
+            });
+
+            filteredPokemon.forEach((pokemon, index) => {
+                setTimeout(() => {
+                    const card = createPokemonCard(pokemon);
+                    grid.appendChild(card);
+                }, index * 80); // Staggered animation
+            });
+        }
+
+        // Create a Pokémon card
+        function createPokemonCard(pokemon) {
+            const card = document.createElement('div');
+            card.className = 'pokemon-card';
+            card.onclick = () => showPokemonDetails(pokemon);
+
+            // Use Pokemon Showdown animated sprites
+            const animatedUrl = `https://play.pokemonshowdown.com/sprites/xyani/${pokemon.name.toLowerCase()}.gif`;
+            const staticUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${pokemon.id}.png`;
+
+            card.innerHTML = `
+                <div class="pokemon-number">#${pokemon.id.toString().padStart(3, '0')}</div>
+                <div class="pokemon-image-container">
+                    <img class="pokemon-image" src="${animatedUrl}" alt="${pokemon.name}" onerror="this.src='${staticUrl}'">
+                </div>
+                <h3 class="pokemon-name">${pokemon.name}</h3>
+                <div class="pokemon-types">
+                    ${pokemon.types.map(type => `<span class="type-badge" style="background-color: ${typeColors[type]}">${type}</span>`).join('')}
+                </div>
+            `;
+
+            return card;
+        }
+
+        // Show Pokémon details in modal
+        function showPokemonDetails(pokemon) {
+            const modal = document.getElementById('pokemonModal');
+            const modalImage = document.getElementById('modalImage');
+            const modalName = document.getElementById('modalName');
+            const modalTypes = document.getElementById('modalTypes');
+            const modalStats = document.getElementById('modalStats');
+
+            // Use Pokemon Showdown animated sprites
+            const animatedUrl = `https://play.pokemonshowdown.com/sprites/xyani/${pokemon.name.toLowerCase()}.gif`;
+            const staticUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${pokemon.id}.png`;
+            
+            modalImage.src = animatedUrl;
+            modalImage.alt = pokemon.name;
+            modalImage.onerror = function() {
+                this.src = staticUrl;
+            };
+            
+            modalName.textContent = pokemon.name;
+            
+            modalTypes.innerHTML = pokemon.types.map(type => 
+                `<span class="type-badge" style="background-color: ${typeColors[type]}">${type}</span>`
+            ).join('');
+
+            modalStats.innerHTML = `
+                <h3>Base Stats</h3>
+                <div class="stat-bar">
+                    <span class="stat-name">HP</span>
+                    <span class="stat-value">${pokemon.hp}</span>
+                    <div class="stat-progress">
+                        <div class="stat-fill" style="width: ${(pokemon.hp / 150) * 100}%"></div>
+                    </div>
+                </div>
+                <div class="stat-bar">
+                    <span class="stat-name">Attack</span>
+                    <span class="stat-value">${pokemon.attack}</span>
+                    <div class="stat-progress">
+                        <div class="stat-fill" style="width: ${(pokemon.attack / 150) * 100}%"></div>
+                    </div>
+                </div>
+                <div class="stat-bar">
+                    <span class="stat-name">Defense</span>
+                    <span class="stat-value">${pokemon.defense}</span>
+                    <div class="stat-progress">
+                        <div class="stat-fill" style="width: ${(pokemon.defense / 150) * 100}%"></div>
+                    </div>
+                </div>
+                <div class="stat-bar">
+                    <span class="stat-name">Speed</span>
+                    <span class="stat-value">${pokemon.speed}</span>
+                    <div class="stat-progress">
+                        <div class="stat-fill" style="width: ${(pokemon.speed / 150) * 100}%"></div>
+                    </div>
+                </div>
+            `;
+
+            modal.style.display = 'block';
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Search functionality
+            const searchInput = document.getElementById('searchInput');
+            searchInput.addEventListener('input', (e) => {
+                currentSearch = e.target.value;
+                renderPokemon();
+            });
+
+            // Type filter functionality
+            const typeButtons = document.querySelectorAll('.type-btn');
+            typeButtons.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    typeButtons.forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    currentFilter = e.target.dataset.type;
+                    renderPokemon();
+                });
+            });
+
+            // Modal close functionality
+            const modal = document.getElementById('pokemonModal');
+            const modalClose = document.getElementById('modalClose');
+            
+            modalClose.addEventListener('click', () => {
+                modal.style.display = 'none';
+            });
+
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.style.display = 'none';
+                }
+            });
+
+            // Keyboard navigation
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    modal.style.display = 'none';
+                }
+            });
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', initPokedex);
+    </script>
+</body>
+</html>
